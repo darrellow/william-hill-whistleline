@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "william-hill-whistleline"
+version = "1.0.0"
+description = "Football 1X2 research and paper execution for William Hill UK prices"
+requires-python = ">=3.11"
+dependencies = []
+license = {text = "MIT"}
+
+[project.scripts]
+whistleline = "whistleline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
