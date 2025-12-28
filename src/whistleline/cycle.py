@@ -50,3 +50,29 @@ def scan(ledger: Ledger, history: list[Match], rows: list[FixtureRow], now: date
         entry.update(status="reserved" if stake else "already_held_or_capped",
                      side=pick.side, odds=pick.odds, edge=pick.edge, stake_cents=stake)
     return decisions
+
+
+def reconcile(ledger: Ledger, scores: list[dict], now: datetime) -> dict:
+    open_tickets = {row["fixture_id"]: row for row in ledger.tickets() if row["result"] is None}
+    settled = 0
+    review = []
+    for score in scores:
+        key = score["fixture_id"]
+        ledger.record_final(key, score["home"], score["away"], score["kickoff"], score["result"])
+        ticket = open_tickets.get(key)
+        if ticket is None:
+            continue
+        if (score["home"] != ticket["home"] or score["away"] != ticket["away"]
+                or datetime.fromisoformat(score["kickoff"]) != datetime.fromisoformat(ticket["kickoff"])):
+            review.append(key)
+            continue
+        settled += ledger.settle(key, score["result"], now)
+    return {"settled": settled, "review_fixture_ids": review}
+
+
+def cached_history(ledger: Ledger, aliases: dict[str, str]) -> list[Match]:
+    return [
+        Match(datetime.fromisoformat(kickoff).astimezone(LONDON).date(),
+              aliases.get(team_key(home), home), aliases.get(team_key(away), away), result)
+        for kickoff, home, away, result in ledger.finals()
+    ]

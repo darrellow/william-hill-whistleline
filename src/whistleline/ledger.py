@@ -72,6 +72,12 @@ class Ledger:
                         result TEXT, settled_at TEXT, payout_cents INTEGER
                     )
                 """)
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS finals (
+                        fixture_id TEXT PRIMARY KEY NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL,
+                        kickoff TEXT NOT NULL, result TEXT NOT NULL
+                    )
+                """)
                 db.execute("CREATE INDEX IF NOT EXISTS open_fixtures ON bets (fixture_id) WHERE result IS NULL")
                 db.execute(
                     "INSERT OR IGNORE INTO wallet VALUES (1, ?, ?, 0)",
@@ -184,3 +190,27 @@ class Ledger:
         """).fetchone()
         return {"cash_cents": cash, "reserved_cents": reserved, "equity_cents": cash + reserved,
                 "open_bets": opened, "settled_bets": settled}
+
+    def tickets(self):
+        cursor = self._db.execute("""
+            SELECT fixture_id, home, away, kickoff, placed_at, quoted_at, side, odds, probability,
+                   stake_cents, result, payout_cents
+            FROM bets ORDER BY placed_at, kickoff, fixture_id
+        """)
+        fields = [column[0] for column in cursor.description]
+        return [dict(zip(fields, row)) for row in cursor]
+
+    def record_final(self, fixture_id, home, away, kickoff, result):
+        if result not in _SIDES:
+            raise ValueError("expected a full-time result")
+        record = home, away, _instant(kickoff).isoformat(), result
+        with self._transaction() as db:
+            previous = db.execute(
+                "SELECT home, away, kickoff, result FROM finals WHERE fixture_id = ?", (fixture_id,)
+            ).fetchone()
+            if previous is not None and previous != record:
+                raise ValueError(f"conflicting final result for fixture {fixture_id}")
+            db.execute("INSERT OR IGNORE INTO finals VALUES (?, ?, ?, ?, ?)", (fixture_id, *record))
+
+    def finals(self):
+        return self._db.execute("SELECT kickoff, home, away, result FROM finals ORDER BY kickoff").fetchall()
