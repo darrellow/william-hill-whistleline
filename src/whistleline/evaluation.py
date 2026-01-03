@@ -28,6 +28,10 @@ class Scores:
         }
 
 
+def winning_payout_cents(stake_cents: int, odds: float) -> int:
+    return int((Decimal(stake_cents) * Decimal(str(odds))).to_integral_value(rounding=ROUND_HALF_UP))
+
+
 @dataclass(frozen=True)
 class Ticket:
     day: date
@@ -44,8 +48,7 @@ class Ticket:
     def gross_cents(self) -> int:
         if self.result != self.side:
             return 0
-        return int((Decimal(self.stake_cents) * Decimal(str(self.odds)))
-                   .to_integral_value(rounding=ROUND_HALF_UP))
+        return winning_payout_cents(self.stake_cents, self.odds)
 
     @property
     def profit_cents(self) -> int:
