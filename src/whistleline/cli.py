@@ -81,16 +81,22 @@ def run_paper(args):
             history = read_history(args.history, aliases)
             try:
                 if offline:
-                    now = args.as_of
-                    scores = parse_scores(json.loads(args.scores_json.read_text()), now=now)
-                    rows = parse_fixtures(json.loads(args.odds_json.read_text()), now=now)
+                    score_time = args.as_of
+                    scores = parse_scores(json.loads(args.scores_json.read_text()), now=score_time)
                 else:
                     scores = fetch_scores()
+                    score_time = datetime.now(timezone.utc)
+                with ledger.observation(score_time):
+                    settlement = reconcile(ledger, scores, score_time)
+                if offline:
+                    now = args.as_of
+                    rows = parse_fixtures(json.loads(args.odds_json.read_text()), now=now)
+                else:
                     rows = fetch_fixtures()
                     now = datetime.now(timezone.utc)
-                settlement = reconcile(ledger, scores, now)
-                combined = merge([*history, *cached_history(ledger, aliases)])
-                decisions = scan(ledger, combined, rows, now, aliases)
+                with ledger.observation(now):
+                    combined = merge([*history, *cached_history(ledger, aliases)])
+                    decisions = scan(ledger, combined, rows, now, aliases)
                 emit({"as_of": now.isoformat(), "mode": "paper", **settlement,
                       "decisions": decisions, "wallet": ledger.status()})
             except FeedError as error:

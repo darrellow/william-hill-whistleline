@@ -58,7 +58,9 @@ def reconcile(ledger: Ledger, scores: list[dict], now: datetime) -> dict:
     review = []
     for score in scores:
         key = score["fixture_id"]
-        ledger.record_final(key, score["home"], score["away"], score["kickoff"], score["result"])
+        if not ledger.record_final(key, score["home"], score["away"], score["kickoff"], score["result"]):
+            review.append(key)
+            continue
         ticket = open_tickets.get(key)
         if ticket is None:
             continue

@@ -78,6 +78,7 @@ class Ledger:
                         kickoff TEXT NOT NULL, result TEXT NOT NULL
                     )
                 """)
+                db.execute("CREATE TABLE IF NOT EXISTS observation (id INTEGER PRIMARY KEY, at TEXT NOT NULL)")
                 db.execute("CREATE INDEX IF NOT EXISTS open_fixtures ON bets (fixture_id) WHERE result IS NULL")
                 db.execute(
                     "INSERT OR IGNORE INTO wallet VALUES (1, ?, ?, 0)",
@@ -96,10 +97,26 @@ class Ledger:
     @contextmanager
     def _transaction(self):
         db = self._db
+        if db.in_transaction:
+            yield db
+            return
         # Acquire the write lock before reading capacity or checking fixture IDs.
         with db:
             db.execute("BEGIN IMMEDIATE")
             yield db
+
+    def _advance(self, db, when):
+        previous = db.execute("SELECT at FROM observation WHERE id = 1").fetchone()
+        if previous and when < _instant(previous[0]):
+            raise ValueError("the ledger has a later observation; use a separate ledger for replay")
+        db.execute("INSERT OR REPLACE INTO observation VALUES (1, ?)", (when.isoformat(),))
+
+    @contextmanager
+    def observation(self, when):
+        """Keep one feed observation and its reservations atomic across processes."""
+        with self._transaction() as db:
+            self._advance(db, _instant(when))
+            yield
 
     def place(self, fixture_id, home, away, kickoff, quoted_at, side, odds,
               probability, fraction, as_of):
@@ -121,6 +138,7 @@ class Ledger:
                 return 0
             if start <= now or not timedelta(0) <= now - quoted <= _MAX_QUOTE_AGE:
                 raise ValueError("placement requires a future kickoff and a quote at most 30 minutes old")
+            self._advance(db, now)
             cash, reserved = db.execute(
                 "SELECT cash_cents, reserved_cents FROM wallet WHERE id = 1"
             ).fetchone()
@@ -166,6 +184,7 @@ class Ledger:
                 if previous != result:
                     raise ValueError("fixture already settled with a different result")
                 return False
+            self._advance(db, now)
             payout = 0
             if result == "V":
                 payout = stake
@@ -209,8 +228,9 @@ class Ledger:
                 "SELECT home, away, kickoff, result FROM finals WHERE fixture_id = ?", (fixture_id,)
             ).fetchone()
             if previous is not None and previous != record:
-                raise ValueError(f"conflicting final result for fixture {fixture_id}")
+                return False
             db.execute("INSERT OR IGNORE INTO finals VALUES (?, ?, ?, ?, ?)", (fixture_id, *record))
+            return True
 
     def finals(self):
         return self._db.execute("SELECT kickoff, home, away, result FROM finals ORDER BY kickoff").fetchall()

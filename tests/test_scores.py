@@ -9,6 +9,7 @@ from whistleline.scores import fetch_scores, parse_scores
 def finished(sport="soccer_epl"):
     return {
         "id": "test_match", "sport_key": sport,
+        "last_update": "2026-01-08T17:10:00Z",
         "commence_time": "2026-01-08T16:00:00+01:00", "completed": True,
         "home_team": "North Town", "away_team": "South City",
         "scores": [{"name": "South City", "score": "0"}, {"name": "North Town", "score": "2"}],
@@ -33,7 +34,8 @@ class ScoreTests(unittest.TestCase):
         for field, value in [
             ("completed", False), ("completed", 1), ("completed", "true"),
             ("sport_key", "soccer_italy_serie_a"), ("commence_time", NOW.isoformat()),
-            ("scores", None), ("scores", []),
+            ("scores", None), ("scores", []), ("last_update", None),
+            ("last_update", "2026-01-11T00:00:00Z"),
         ]:
             with self.subTest(field=field, value=value):
                 fixture = finished()

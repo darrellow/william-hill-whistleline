@@ -6,7 +6,7 @@ import re
 from datetime import datetime
 from typing import Literal, TypedDict
 
-from .feed import FeedError, _check_sport, _event_identity, _iso, _name, _request_json, _utcnow
+from .feed import FeedError, _check_sport, _event_identity, _iso, _name, _request_json, _timestamp, _utcnow
 
 
 class ScoreRow(TypedDict):
@@ -54,7 +54,8 @@ def parse_scores(
         if identity is None or event.get("completed") is not True:
             continue
         fixture_id, kickoff, home, away = identity
-        if kickoff >= cutoff:
+        published = _timestamp(event.get("last_update"))
+        if kickoff >= cutoff or published is None or not kickoff < published <= cutoff:
             continue
         goals = _goals(event.get("scores"), home, away)
         if goals is None:
