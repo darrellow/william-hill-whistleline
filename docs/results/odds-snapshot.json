@@ -1,0 +1,52 @@
+{
+  "observation_utc": "2021-10-29T23:55:00+00:00",
+  "quoted": 20,
+  "model_scores": {
+    "matches": 20,
+    "log_loss": 1.1590457367340956,
+    "brier": 0.7099543640252551
+  },
+  "market_scores": {
+    "matches": 20,
+    "log_loss": 1.1937366987727003,
+    "brier": 0.7200783590221831
+  },
+  "decisions": {
+    "already_held_or_capped": 10,
+    "below_threshold": 4,
+    "reserved": 6
+  },
+  "bets": 6,
+  "wins": 1,
+  "initial_cents": 100000,
+  "staked_cents": 5000,
+  "final_cents": 116000,
+  "profit_cents": 16000,
+  "roi": 3.2,
+  "bankroll_return": 0.15999999999999992,
+  "max_close_drawdown": 0.0014032006749137294,
+  "projection": {
+    "ticket_count": 6,
+    "turnover_cents": 5000,
+    "draws": 10000,
+    "seed": 2026,
+    "market": {
+      "expected_profit_cents": -230.99854384437094,
+      "expected_roi": -0.046199708768874186,
+      "profit_p05_cents": -5000,
+      "profit_p95_cents": 16000,
+      "roi_p05": -1.0,
+      "roi_p95": 3.2,
+      "loss_probability": 0.7041
+    },
+    "blend": {
+      "expected_profit_cents": 2457.74039741495,
+      "expected_roi": 0.49154807948299,
+      "profit_p05_cents": -5000,
+      "profit_p95_cents": 19200,
+      "roi_p05": -1.0,
+      "roi_p95": 3.84,
+      "loss_probability": 0.5451
+    }
+  }
+}

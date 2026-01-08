@@ -1,0 +1,68 @@
+{
+  "study": "Match outcomes only. No bookmaker quotes or wagers.",
+  "warmup_matches": 760,
+  "warmup_outcomes": {
+    "H": 307,
+    "D": 171,
+    "A": 282
+  },
+  "fixed_probabilities": {
+    "H": 0.4039473684210526,
+    "D": 0.225,
+    "A": 0.37105263157894736
+  },
+  "seasons": {
+    "2022-23": {
+      "fixtures": 380,
+      "elo_davidson": {
+        "matches": 361,
+        "log_loss": 0.9787170139482456,
+        "brier": 0.5821985995900911
+      },
+      "fixed_frequency": {
+        "matches": 361,
+        "log_loss": 1.060857129834227,
+        "brier": 0.6420310905379802
+      }
+    },
+    "2023-24": {
+      "fixtures": 380,
+      "elo_davidson": {
+        "matches": 369,
+        "log_loss": 0.9347763983970323,
+        "brier": 0.550670520238993
+      },
+      "fixed_frequency": {
+        "matches": 369,
+        "log_loss": 1.0618581616980352,
+        "brier": 0.6430061313424772
+      }
+    },
+    "2024-25": {
+      "fixtures": 380,
+      "elo_davidson": {
+        "matches": 367,
+        "log_loss": 0.9935509457431168,
+        "brier": 0.5948764426268092
+      },
+      "fixed_frequency": {
+        "matches": 367,
+        "log_loss": 1.0766438630860196,
+        "brier": 0.652525427023029
+      }
+    }
+  },
+  "overall": {
+    "fixtures": 1140,
+    "elo_davidson": {
+      "matches": 1097,
+      "log_loss": 0.9688992982056027,
+      "brier": 0.575834795682999
+    },
+    "fixed_frequency": {
+      "matches": 1097,
+      "log_loss": 1.0664752810294542,
+      "brier": 0.6458699342452425
+    }
+  }
+}

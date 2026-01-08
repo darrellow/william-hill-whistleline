@@ -76,7 +76,7 @@ def prepare(inputs, output):
     output.mkdir(parents=True, exist_ok=True)
     export(output / "history.csv", history)
     export(output / "cohort.csv", cohort)
-    print(f"{len(history)} prior results, {len(cohort)} quoted fixtures at {archive['timestamp']}")
+    return len(history), len(cohort)
 
 
 def main():
@@ -84,7 +84,7 @@ def main():
     parser.add_argument("inputs", type=Path, help="directory with before.json, season.json and sample.json")
     parser.add_argument("output", type=Path, help="directory for history.csv and cohort.csv")
     args = parser.parse_args()
-    prepare(args.inputs, args.output)
+    print("history rows, quoted fixtures =", prepare(args.inputs, args.output))
 
 
 if __name__ == "__main__":
