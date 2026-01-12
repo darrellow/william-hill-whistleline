@@ -1,19 +1,15 @@
 """Convert a locally supplied Football-Data season to the replay schema."""
 
 import csv
-from datetime import datetime
+import json
+from datetime import date, datetime
 from pathlib import Path
 from typing import TextIO
 
-LEAGUES = {
-    "epl": ("soccer_epl", "E0", "Europe/London"),
-    "serie-a": ("soccer_italy_serie_a", "I1", "Europe/Rome"),
-    "bundesliga": ("soccer_germany_bundesliga", "D1", "Europe/Berlin"),
-}
 FIELDS = ("date", "home", "away", "result", "wh_home", "wh_draw", "wh_away")
 
 
-def convert(path: Path, output: TextIO, league: str):
+def convert(path: Path, output: TextIO):
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         odds = ("WHH", "WHD", "WHA")
@@ -23,7 +19,7 @@ def convert(path: Path, output: TextIO, league: str):
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow(FIELDS)
         for row in reader:
-            if row["Div"] != LEAGUES[league][1] or not row["FTR"]:
+            if row["Div"] != "E0" or not row["FTR"]:
                 continue
             stamp = row["Date"].strip()
             fmt = "%d/%m/%Y" if len(stamp.split("/")[-1]) == 4 else "%d/%m/%y"
@@ -35,3 +31,24 @@ def convert(path: Path, output: TextIO, league: str):
                                  *(row[key] for key in odds)))
             except (TypeError, ValueError) as error:
                 raise ValueError(f"{path}:{reader.line_num}: {error}") from error
+
+
+def convert_openfootball(path: Path, output: TextIO):
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(payload, dict) or not str(payload.get("name", "")).startswith("English Premier League"):
+        raise ValueError(f"{path}: expected an OpenFootball English Premier League season")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(FIELDS)
+    for index, row in enumerate(payload["matches"], 1):
+        try:
+            score = row.get("score") or {}
+            if score.get("ft") is None:
+                continue
+            home_goals, away_goals = score["ft"]
+            if any(type(n) is not int or n < 0 for n in (home_goals, away_goals)):
+                raise ValueError("invalid full-time score")
+            home, away = (row[key].strip().removesuffix(" FC").replace(" & ", " and ") for key in ("team1", "team2"))
+            result = "H" if home_goals > away_goals else "A" if home_goals < away_goals else "D"
+            writer.writerow((date.fromisoformat(row["date"]), home, away, result, "", "", ""))
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise ValueError(f"{path}: fixture {index}: {error}") from error

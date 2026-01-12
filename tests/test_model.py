@@ -85,7 +85,7 @@ class HistoryTests(unittest.TestCase):
             "I1,03/01/25,Town,City,A,3,3,2,2,4,3,3\n"
             "E0,05/01/25,City,North,,3,3,2,3,3,2,3\n")
         converted = io.StringIO()
-        convert(archive, converted, "epl")
+        convert(archive, converted)
         rows = list(csv.DictReader(io.StringIO(converted.getvalue())))
         self.assertEqual([row["date"] for row in rows], ["2025-01-01", "2025-01-02"])
         self.assertEqual([rows[0][field] for field in ("wh_home", "wh_draw", "wh_away")], ["2", "4", "3"])

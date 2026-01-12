@@ -12,7 +12,7 @@ from pathlib import Path
 from .cycle import cached_history, reconcile, scan
 from .feed import FeedError, fetch_fixtures, parse_fixtures
 from .history import merge, read_aliases, read_history
-from .import_csv import convert
+from .import_csv import convert, convert_openfootball
 from .ledger import Ledger
 from .projection import project
 from .replay import backtest
@@ -40,6 +40,8 @@ def command_line():
     sub = parser.add_subparsers(dest="action", required=True)
     importer = sub.add_parser("import-season", help="convert a local Football-Data E0 CSV to stdout")
     importer.add_argument("file", type=Path)
+    results = sub.add_parser("import-results", help="convert a local OpenFootball EPL JSON season to stdout")
+    results.add_argument("file", type=Path)
     replay = sub.add_parser("backtest", help="replay an inclusive date range with prior results for warmup")
     history_args(replay)
     replay.add_argument("--start", type=date.fromisoformat, required=True)
@@ -113,7 +115,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "import-season":
-            convert(args.file, sys.stdout, "epl")
+            convert(args.file, sys.stdout)
+        elif args.action == "import-results":
+            convert_openfootball(args.file, sys.stdout)
         elif args.action == "backtest":
             matches = read_history(args.history, read_aliases(args.aliases))
             replay = backtest(matches, args.start, args.end, args.bankroll_cents)
