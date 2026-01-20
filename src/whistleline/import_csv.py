@@ -35,16 +35,19 @@ def convert(path: Path, output: TextIO):
 
 def convert_openfootball(path: Path, output: TextIO):
     payload = json.loads(path.read_text(encoding="utf-8-sig"))
-    if not isinstance(payload, dict) or not str(payload.get("name", "")).startswith("English Premier League"):
+    if not isinstance(payload, dict) or not str(payload.get("name", "")).startswith(("English Premier League ", "Premier League ")):
         raise ValueError(f"{path}: expected an OpenFootball English Premier League season")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(FIELDS)
+    if not isinstance(payload.get("matches"), list):
+        raise ValueError(f"{path}: expected a matches array")
     for index, row in enumerate(payload["matches"], 1):
         try:
-            score = row.get("score") or {}
-            if score.get("ft") is None:
+            score = row.get("score")
+            full_time = score.get("ft") if isinstance(score, dict) else score
+            if full_time is None:
                 continue
-            home_goals, away_goals = score["ft"]
+            home_goals, away_goals = full_time
             if any(type(n) is not int or n < 0 for n in (home_goals, away_goals)):
                 raise ValueError("invalid full-time score")
             home, away = (row[key].strip().removesuffix(" FC").replace(" & ", " and ") for key in ("team1", "team2"))
