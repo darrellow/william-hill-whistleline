@@ -1,7 +1,7 @@
 """William Hill full-time home/draw/away prices in decimal format."""
 
 from dataclasses import dataclass
-from math import isfinite
+from math import fsum, isfinite
 
 SIDES = ("H", "D", "A")
 
@@ -22,7 +22,7 @@ class Prices:
 
     @property
     def book(self) -> float:
-        return sum(1 / p for p in self.values)
+        return fsum(1 / p for p in self.values)
 
     def probabilities(self) -> tuple[float, ...]:
         total = self.book

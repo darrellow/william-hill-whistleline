@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from math import log
+from math import fsum, log
 
 from .market import SIDES
 
@@ -18,7 +18,7 @@ class Scores:
         index = SIDES.index(result)
         self.matches += 1
         self.log_loss -= log(probs[index])
-        self.brier += sum((p - int(i == index)) ** 2 for i, p in enumerate(probs))
+        self.brier += fsum((p - int(i == index)) ** 2 for i, p in enumerate(probs))
 
     def summary(self):
         return {

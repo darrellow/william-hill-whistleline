@@ -74,10 +74,12 @@ class RunnerTests(unittest.TestCase):
         self.cycle(FIRST)
         rows = parse_scores(json.loads((DEMO / "scores.json").read_text()),
                             now=datetime.fromisoformat(FINAL))
-        with (patch.dict("os.environ", {"WHISTLELINE_ODDS_API_KEY": "test"}),
+        with (patch("whistleline.cli.datetime") as clock,
+              patch.dict("os.environ", {"WHISTLELINE_ODDS_API_KEY": "test"}),
               patch("whistleline.cli.fetch_scores", return_value=rows),
               patch("whistleline.cli.fetch_fixtures", side_effect=FeedError("offline")),
               patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit)):
+            clock.now.return_value = datetime.fromisoformat(FINAL)
             main(self.run_args)
         with Ledger(self.db) as ledger:
             self.assertEqual(ledger.status()["settled_bets"], 1)
